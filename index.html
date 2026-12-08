@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f766e">
+  <meta name="color-scheme" content="light">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="ساعت کار">
+  <meta name="referrer" content="no-referrer">
+  <title>ساعت کار</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+  <style>
+    /* وزیرمتن (لوکال و کاملاً آفلاین) */
+    @font-face { font-family: "Vazirmatn"; src: url("fonts/Vazirmatn-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+    @font-face { font-family: "Vazirmatn"; src: url("fonts/Vazirmatn-SemiBold.woff2") format("woff2"); font-weight: 500 700; font-style: normal; font-display: swap; }
+    @font-face { font-family: "Vazirmatn"; src: url("fonts/Vazirmatn-Bold.woff2") format("woff2"); font-weight: 700 900; font-style: normal; font-display: swap; }
+
+    :root {
+      /* پالت زمردی/آبی‌نفتی (#0f766e) — متمایز از نسخه‌ی آنلاین */
+      --bg: #f3f9f8;
+      --surface: #f7fbfa;
+      --card: #ffffff;
+      --text: #0f2927;
+      --muted: #4b6b67;
+      --faint: #8ea9a6;
+      --line: #d4e6e3;
+      --seg-bg: #dfeeec;
+      --accent: #0f766e;
+      --accent-strong: #115e59;
+      --accent-soft: #e4f4f2;
+      --warn-bg: #fff6db;
+      --warn-text: #7a5700;
+      --danger: #d93025;
+      --danger-soft: #fdecea;
+      --radius: 16px;
+      --shadow: 0 1px 2px rgba(15, 41, 39, .05), 0 10px 28px -20px rgba(15, 41, 39, .24);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body {
+      min-height: 100vh;
+      font-family: "Vazirmatn", "IRANSans", "Segoe UI", Tahoma, "Noto Sans Arabic", system-ui, sans-serif;
+      font-size: 16px;
+      line-height: 1.6;
+      color: var(--text);
+      background: var(--bg);
+      -webkit-text-size-adjust: 100%;
+    }
+    button, input, textarea, select { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: default; opacity: .45; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    [hidden] { display: none !important; }
+    svg.i { width: 18px; height: 18px; stroke: currentColor; stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+    /* ---------- برند ---------- */
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .logo { display: inline-flex; width: 32px; height: 32px; flex: none; }
+    .logo svg { width: 100%; height: 100%; }
+    .brand b { display: block; font-size: 17px; font-weight: 800; line-height: 1.3; }
+    .brand small { display: block; font-size: 12px; color: var(--muted); line-height: 1.3; }
+    .who { margin: 2px 0 0; font-size: 12px; color: var(--muted); line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 52vw; }
+    .offline-pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px;
+      border-radius: 999px; background: var(--accent-soft); color: var(--accent-strong);
+      font-size: 12px; font-weight: 600;
+    }
+    .offline-pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+
+    .side { display: none; }
+
+    /* ---------- نوار بالای موبایل ---------- */
+    .topbar {
+      position: sticky; top: 0; z-index: 6;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 10px 16px;
+      background: rgba(255, 255, 255, .92);
+      -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+    }
+    .topbar-actions { display: flex; align-items: center; gap: 6px; flex: none; }
+    .topbar .brand > div { min-width: 0; }
+    .topbar .brand h1 { margin: 0; font-size: 17px; font-weight: 800; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .btn-ghost {
+      padding: 6px 13px; border: 1px solid var(--line); border-radius: 999px;
+      background: #fff; color: var(--accent); font-size: 13px; font-weight: 600; white-space: nowrap;
+    }
+    .btn-ghost:hover:not(:disabled) { background: var(--accent-soft); border-color: var(--accent); }
+
+    /* ---------- زبانه‌ها ---------- */
+    .seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; background: var(--seg-bg); border-radius: 14px; }
+    .seg button {
+      display: flex; align-items: center; justify-content: center; gap: 7px;
+      min-height: 42px; border: none; border-radius: 11px; background: transparent;
+      color: var(--muted); font-weight: 600; font-size: 13.5px; line-height: 1.25; padding: 6px;
+    }
+    .seg button svg { display: none; }
+    .seg button.on { background: #fff; color: var(--accent); box-shadow: 0 1px 3px rgba(15, 41, 39, .14); }
+
+    /* ---------- صفحه و پنل‌ها ---------- */
+    .page { max-width: 680px; margin: 0 auto; padding: 12px 16px 56px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .view { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); min-width: 0; }
+    h2 { margin: 0; font-size: 17px; font-weight: 700; }
+    h3 { margin: 0; font-size: 15px; font-weight: 700; }
+    .hint { margin: 3px 0 0; font-size: 13px; color: var(--muted); }
+    .desk-only { display: none !important; }
+
+    /* بنر راهنما (نصب iOS یا یادآور پشتیبان) */
+    .banner {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 14px; border-radius: 14px; border: 1px solid var(--line);
+      background: var(--accent-soft); color: var(--accent-strong); font-size: 13px;
+    }
+    .banner.warn { background: var(--warn-bg); color: var(--warn-text); border-color: #f0d78c; }
+    .banner-close { border: none; background: transparent; padding: 4px 8px; border-radius: 8px; font-weight: 700; flex: none; }
+
+    /* ---------- فرم‌های عمومی و شروع ---------- */
+    .field { margin-bottom: 12px; }
+    .field label { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 600; }
+    .field input[type="text"], .field textarea, .field select {
+      width: 100%; padding: 10px 12px;
+      border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--text);
+    }
+    .field input[type="text"], .field select { height: 46px; padding: 0 12px; }
+    .field input[type="text"]:focus, .field textarea:focus, .field select:focus {
+      outline: 2px solid var(--accent); outline-offset: -1px; background: #fff;
+    }
+    #view-onboard .panel { padding-top: 22px; }
+    #view-onboard .hint { margin: 6px 0 18px; }
+    #view-onboard .btn-primary { display: block; width: 100%; }
+    .onboard-or { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); text-align: center; }
+
+    /* ---------- نوار تاریخ ---------- */
+    .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .panel-head h2 { font-size: 15px; color: var(--muted); }
+    .datebar { display: grid; grid-template-columns: 44px 1fr 44px; gap: 8px; }
+    .step {
+      display: flex; align-items: center; justify-content: center;
+      height: 100%; min-height: 58px; border: 1px solid var(--line); background: #fff; border-radius: 14px; color: var(--text);
+    }
+    .step:hover:not(:disabled) { background: var(--accent-soft); color: var(--accent); }
+    .step svg { width: 20px; height: 20px; stroke: currentColor; stroke-width: 2.2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .date-label { border: none; border-radius: 14px; background: var(--accent-soft); color: var(--accent-strong); padding: 8px 12px; text-align: center; min-width: 0; }
+    #date-main { display: block; font-size: 18px; font-weight: 800; line-height: 1.4; }
+    #date-sub { display: block; font-size: 13px; opacity: .85; }
+
+    /* ---------- تقویم شمسی ---------- */
+    .calendar { margin-top: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+    .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+    .cal-head b { font-size: 15px; }
+    .cal-nav { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border: 1px solid var(--line); background: #fff; border-radius: 10px; color: var(--text); }
+    .cal-nav:disabled { color: var(--faint); }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+    .cal-dow { padding: 4px 0 6px; text-align: center; font-size: 12px; color: var(--muted); }
+    .cal-day { position: relative; width: 100%; aspect-ratio: 1; border: none; border-radius: 10px; background: transparent; font-size: 15px; color: var(--text); }
+    .cal-day:disabled { color: var(--faint); }
+    .cal-day:hover:not(:disabled) { background: var(--accent-soft); }
+    .cal-day.today { box-shadow: inset 0 0 0 1.5px var(--accent); }
+    .cal-day.sel { background: var(--accent); color: #fff; }
+    .cal-day.has::after { content: ''; position: absolute; bottom: 4px; left: 50%; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); transform: translateX(-50%); }
+    .cal-day.sel.has::after { background: #fff; }
+
+    /* ---------- خلاصه ساعت روز ---------- */
+    .summary {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      margin: 12px 0; padding: 8px 14px; border-radius: 12px; background: var(--surface); font-size: 15px;
+    }
+    #sum-range.quiet { color: var(--muted); }
+    #sum-dur { padding: 2px 12px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 14px; font-weight: 700; white-space: nowrap; }
+
+    /* ---------- ساعت ورود و خروج ---------- */
+    .times { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .time-field { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+    .time-field label { font-size: 14px; font-weight: 600; }
+    .time-field input {
+      width: 100%; min-width: 0; height: 44px; padding: 0 10px;
+      border: 1px solid var(--line); border-radius: 12px; background: #fff; font-size: 17px; direction: ltr; color: var(--text);
+    }
+    .time-field input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+    .btn-now {
+      height: 44px; padding: 0 13px; border: 1px solid var(--accent); border-radius: 12px;
+      background: #fff; color: var(--accent); font-weight: 700; font-size: 14px; white-space: nowrap;
+    }
+    .btn-now:hover { background: var(--accent-soft); }
+
+    /* ---------- بخش پروژه‌های روز ---------- */
+    .proj-section { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+    .proj-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .proj-head label { font-size: 14px; font-weight: 700; }
+    .btn-link {
+      border: none; background: transparent; color: var(--accent); font-size: 13px; font-weight: 600; padding: 2px 6px; border-radius: 8px;
+    }
+    .btn-link:hover { background: var(--accent-soft); }
+    .proj-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .p-chip {
+      display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 11px;
+      border: 1px solid var(--line); border-radius: 999px; background: #fff;
+      font-size: 13px; font-weight: 600; color: var(--text); max-width: 100%;
+    }
+    .p-chip:hover { border-color: var(--accent); background: var(--accent-soft); }
+    .p-chip.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-strong); }
+    .p-chip.add-new { border-style: dashed; color: var(--accent); }
+    .p-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+    .p-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .new-proj-row {
+      display: flex; gap: 6px; margin-bottom: 10px;
+    }
+    .new-proj-row input {
+      flex: 1; min-width: 0; height: 40px; padding: 0 12px;
+      border: 1px solid var(--accent); border-radius: 11px; background: #fff; font-size: 14px;
+    }
+    .new-proj-row button {
+      height: 40px; padding: 0 14px; border: none; border-radius: 11px;
+      background: var(--accent); color: #fff; font-size: 14px; font-weight: 700; white-space: nowrap;
+    }
+
+    .proj-cards { display: grid; gap: 8px; }
+    .proj-card {
+      padding: 10px 12px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface);
+    }
+    .proj-card-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px;
+    }
+    .proj-card-name { display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 700; min-width: 0; }
+    .proj-card-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .proj-card-del {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 28px; height: 28px; border: none; border-radius: 8px; background: transparent; color: var(--muted); flex: none;
+    }
+    .proj-card-del:hover { background: var(--danger-soft); color: var(--danger); }
+    .proj-card textarea {
+      display: block; width: 100%; min-height: 44px; padding: 8px 10px; resize: vertical;
+      border: 1px solid var(--line); border-radius: 10px; background: #fff; font-size: 14px; line-height: 1.55;
+    }
+    .proj-card textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+    .proj-empty {
+      padding: 10px 12px; border: 1px dashed var(--line); border-radius: 12px;
+      font-size: 13px; color: var(--muted); text-align: center;
+    }
+
+    .general-note { margin-top: 12px; }
+    .general-note label { display: block; margin-bottom: 5px; font-size: 13px; font-weight: 600; color: var(--muted); }
+    .general-note textarea {
+      display: block; width: 100%; min-height: 58px; padding: 8px 12px; resize: vertical;
+      border: 1px solid var(--line); border-radius: 12px; background: #fff; font-size: 14px;
+    }
+    .general-note textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+
+    .actions { display: flex; gap: 10px; margin-top: 14px; }
+    .btn-primary { flex: 1; height: 46px; border: none; border-radius: 12px; background: var(--accent); color: #fff; font-size: 16px; font-weight: 700; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-strong); }
+    .btn-danger { height: 46px; padding: 0 16px; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--danger); font-weight: 600; }
+    .btn-danger.confirm { background: var(--danger); border-color: var(--danger); color: #fff; }
+    .status { min-height: 20px; margin: 8px 0 0; text-align: center; font-size: 13px; color: var(--muted); }
+    .status.error { color: var(--danger); }
+
+    /* ---------- لیست روزهای اخیر ---------- */
+    .filter-select {
+      height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px;
+      background: var(--surface); font-size: 13px; color: var(--text); max-width: 190px;
+    }
+    .days { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; }
+    .days li { min-width: 0; }
+    .day {
+      display: grid; grid-template-columns: 92px 1fr auto; align-items: start; gap: 8px 10px;
+      width: 100%; padding: 10px 8px; border: none; border-radius: 11px;
+      border-bottom: 1px solid var(--line); background: transparent; text-align: start; color: var(--text);
+    }
+    .days li:last-child .day { border-bottom-color: transparent; }
+    .day:hover { background: var(--bg); }
+    .day.selected { background: var(--accent-soft); }
+    .d-wd { font-weight: 700; font-size: 14px; }
+    .d-wd.fri { color: var(--danger); }
+    .d-sub { font-size: 12px; color: var(--muted); }
+    .d-mid { min-width: 0; }
+    .d-times { font-size: 14px; }
+    .d-times.none { color: var(--faint); }
+    .d-tag { display: inline-block; margin-inline-start: 6px; padding: 0 8px; border-radius: 999px; background: var(--warn-bg); color: var(--warn-text); font-size: 11px; font-weight: 600; }
+    .d-projs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+    .d-proj {
+      display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px;
+      border-radius: 999px; background: var(--surface); border: 1px solid var(--line);
+      font-size: 11px; color: var(--text); max-width: 100%;
+    }
+    .d-proj i { width: 6px; height: 6px; border-radius: 50%; flex: none; }
+    .d-proj span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 150px; }
+    .d-note-prev { margin-top: 3px; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .d-dur { min-width: 56px; padding: 2px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-strong); font-size: 13px; font-weight: 700; text-align: center; }
+    .d-dur:empty { display: none; }
+    .btn-more { width: 100%; height: 42px; margin-top: 8px; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--accent); font-weight: 600; }
+    .btn-more:hover:not(:disabled) { background: var(--accent-soft); }
+
+    /* ---------- آمار و خروجی اکسل ---------- */
+    .toolbar-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+    .export-group { display: flex; align-items: center; gap: 6px; }
+    .btn-export {
+      display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 14px; border-radius: 12px;
+      border: 1px solid var(--accent); background: var(--accent); color: #fff; font-weight: 700; font-size: 14px; white-space: nowrap;
+    }
+    .btn-export:hover:not(:disabled) { background: var(--accent-strong); }
+    .btn-export.outline { background: #fff; color: var(--accent); padding: 0 11px; }
+    .btn-export.outline:hover:not(:disabled) { background: var(--accent-soft); }
+    .toolbar-controls { display: grid; gap: 10px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 7px; }
+    .chip { height: 35px; padding: 0 13px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--muted); font-size: 13px; font-weight: 600; }
+    .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .range { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; }
+    .range button { height: 40px; padding: 0 10px; border: 1px solid var(--line); border-radius: 12px; background: #fff; font-size: 14px; font-weight: 600; color: var(--text); white-space: nowrap; }
+    .range span { color: var(--muted); font-size: 14px; }
+
+    /* ---------- نمودارها ---------- */
+    .grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .kpi { padding: 12px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); min-width: 0; }
+    .kpi b { display: block; font-size: 18px; line-height: 1.5; color: var(--accent-strong); overflow-wrap: anywhere; }
+    .kpi span { font-size: 13px; color: var(--muted); }
+    .chart-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 10px; }
+    .mini-seg { display: flex; gap: 2px; padding: 2px; background: var(--seg-bg); border-radius: 8px; }
+    .mini-seg button { height: 26px; padding: 0 10px; border: none; border-radius: 6px; background: transparent; font-size: 12px; color: var(--muted); font-weight: 600; }
+    .mini-seg button.on { background: #fff; color: var(--accent); }
+    .chart-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .chart-scroll.fit { overflow-x: hidden; }
+    .cols { display: flex; align-items: stretch; gap: 6px; min-width: 100%; }
+    .cols.compact { gap: 3px; }
+    .cols.spaced { padding: 0 28px; }
+    .col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; border: none; background: transparent; padding: 0; color: var(--text); }
+    .cols.dense .col { flex: 0 0 22px; }
+    .cols.dense.wide .col { flex-basis: 50px; }
+    .col-val { height: 18px; font-size: 11px; color: var(--muted); text-align: center; }
+    .col-bar { height: 150px; display: flex; align-items: flex-end; }
+    .col-fill { width: 100%; min-height: 3px; border-radius: 6px 6px 2px 2px; background: var(--accent); }
+    .col.zero .col-fill { background: var(--line); }
+    .col:hover .col-fill { background: var(--accent-strong); }
+    .col-label { margin-top: 6px; padding-top: 4px; border-top: 1px solid var(--line); font-size: 11px; color: var(--muted); text-align: center; white-space: nowrap; }
+    .col-label.hide { visibility: hidden; }
+    .cols.compact .col-label { font-size: 10px; letter-spacing: -.2px; }
+    .chart-info { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 30px; margin-top: 8px; font-size: 14px; color: var(--muted); }
+    .hbars { display: grid; gap: 8px; }
+    .hbar { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+    .hbar.proj-row {
+      grid-template-columns: minmax(105px, 160px) minmax(0, 1fr) auto;
+      padding: 6px 8px; border-radius: 10px; cursor: pointer; border: 1px solid transparent; background: transparent; text-align: start; width: 100%;
+    }
+    .hbar.proj-row:hover { background: var(--surface); border-color: var(--line); }
+    .hbar.proj-row.sel { background: var(--accent-soft); border-color: var(--accent); }
+    .hbar-label { display: flex; align-items: center; gap: 7px; font-size: 14px; overflow-wrap: anywhere; min-width: 0; }
+    .hbar-track { height: 14px; border-radius: 7px; background: var(--seg-bg); overflow: hidden; }
+    .hbar-fill { height: 100%; min-width: 0; border-radius: 7px; background: var(--accent); }
+    .hbar-val { min-width: 66px; font-size: 13px; font-weight: 600; text-align: end; white-space: nowrap; }
+    .proj-drill {
+      margin-top: 12px; padding: 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line);
+    }
+    .proj-drill-list { display: grid; gap: 8px; margin-top: 8px; }
+    .proj-drill-item {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+      padding: 8px 10px; border-radius: 10px; background: #fff; border: 1px solid var(--line); font-size: 13px;
+    }
+    .proj-drill-item b { display: block; font-size: 13px; }
+    .proj-drill-item p { margin: 2px 0 0; color: var(--muted); white-space: pre-wrap; }
+    .line { display: block; width: 100%; height: auto; }
+    .line-area { fill: var(--accent-soft); stroke: none; }
+    .line-stroke { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+    .line-ends { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; font-size: 12px; color: var(--muted); }
+    .tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .tbl th, .tbl td { padding: 8px 4px; border-bottom: 1px solid var(--line); text-align: center; white-space: nowrap; }
+    .tbl th { font-size: 12px; font-weight: 600; color: var(--muted); white-space: normal; }
+    .tbl tr:last-child td { border-bottom: none; }
+    .tbl th:first-child, .tbl td:first-child { text-align: start; }
+    .empty { padding: 24px 0; text-align: center; color: var(--muted); }
+    .error-box { margin: 4px 0 12px; padding: 10px 14px; border-radius: 12px; background: var(--danger-soft); color: var(--danger); font-size: 14px; }
+
+    /* ---------- پروژه‌ها و تنظیمات ---------- */
+    .swatches { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .swatch {
+      width: 26px; height: 26px; border-radius: 50%; border: 2px solid transparent; padding: 0;
+    }
+    .swatch.on { border-color: var(--text); transform: scale(1.12); }
+    .proj-manage-list { display: grid; gap: 8px; margin-top: 12px; }
+    .pm-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface);
+    }
+    .pm-item.archived { opacity: .7; }
+    .pm-main { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+    .pm-main b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pm-main small { font-size: 12px; color: var(--muted); white-space: nowrap; }
+    .pm-btns { display: flex; align-items: center; gap: 6px; flex: none; }
+    .btn-sm {
+      height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 9px;
+      background: #fff; font-size: 12px; font-weight: 600; color: var(--text);
+    }
+    .btn-sm:hover { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+    .btn-sm.danger { color: var(--danger); }
+    .btn-sm.danger:hover { background: var(--danger-soft); border-color: var(--danger); }
+    .pm-edit-row { display: flex; align-items: center; gap: 6px; width: 100%; flex-wrap: wrap; }
+    .pm-edit-row input { flex: 1; min-width: 140px; height: 36px; padding: 0 10px; border: 1px solid var(--accent); border-radius: 9px; background: #fff; font-size: 14px; }
+
+    .backup-stats {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 12px 0;
+    }
+    .backup-stat { padding: 10px 12px; border-radius: 11px; background: var(--surface); border: 1px solid var(--line); font-size: 13px; }
+    .backup-stat b { display: block; font-size: 14px; color: var(--text); }
+    .backup-stat span { color: var(--muted); font-size: 12px; }
+    .backup-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .merge-box {
+      margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: var(--accent-soft); border: 1px solid var(--accent);
+    }
+    .merge-box p { margin: 0 0 10px; font-size: 14px; color: var(--accent-strong); }
+    .guide-list { margin: 8px 0 0; padding-inline-start: 20px; font-size: 13px; color: var(--muted); display: grid; gap: 6px; }
+    .guide-list b { color: var(--text); }
+
+    /* ---------- پیام ---------- */
+    .toast {
+      position: fixed; z-index: 12; bottom: calc(20px + env(safe-area-inset-bottom)); left: 50%;
+      max-width: calc(100% - 32px); padding: 10px 18px; border-radius: 999px;
+      background: var(--text); color: #fff; font-size: 14px;
+      opacity: 0; pointer-events: none; transform: translate(-50%, 16px);
+      transition: opacity .2s, transform .2s;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    /* =====================================================================
+       دسکتاپ: نوار کناری، چیدمان دوستونه و شبکه نمودارها
+       ===================================================================== */
+    @media (min-width: 1024px) {
+      body { display: grid; grid-template-columns: 264px minmax(0, 1fr); }
+      .topbar { display: none; }
+      .desk-only:not([hidden]) { display: inline-flex !important; }
+      .side {
+        display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh;
+        padding: 24px 16px 20px; background: var(--card); border-inline-end: 1px solid var(--line);
+      }
+      .side .brand { padding: 0 8px 22px; }
+      .side .brand b { font-size: 19px; }
+      .side .logo { width: 36px; height: 36px; }
+      .side-nav { display: flex; flex-direction: column; gap: 4px; }
+      .side-nav .seg { display: flex; flex-direction: column; gap: 4px; padding: 0; background: transparent; border-radius: 0; }
+      .side-nav .seg button {
+        justify-content: flex-start; height: 46px; padding: 0 14px; border-radius: 12px;
+        font-size: 15px; font-weight: 600; color: var(--muted);
+      }
+      .side-nav .seg button svg { display: block; }
+      .side-nav .seg button:hover:not(.on) { background: var(--bg); }
+      .side-nav .seg button.on { background: var(--accent-soft); color: var(--accent-strong); box-shadow: none; font-weight: 700; }
+      .side-foot { margin-top: auto; padding: 14px 10px 0; border-top: 1px solid var(--line); display: grid; gap: 10px; }
+      .side-foot .who { max-width: none; font-size: 13px; white-space: normal; }
+      .side-foot .who b { display: block; font-size: 14px; color: var(--text); }
+      body.onboarding .side-nav, body.onboarding .side-foot { visibility: hidden; }
+
+      .page { max-width: 1320px; width: 100%; padding: 28px 36px 56px; gap: 20px; align-content: start; }
+      .view { gap: 20px; }
+      .panel { padding: 22px 24px; border-radius: 18px; }
+      h2 { font-size: 18px; }
+
+      #view-log { grid-template-columns: minmax(0, 440px) minmax(0, 1fr); align-items: start; }
+      #view-log .form-panel { position: sticky; top: 24px; }
+      #view-onboard { max-width: 520px; width: 100%; margin: 6vh auto 0; }
+      #view-settings { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+
+      .toolbar-head { align-items: center; margin-bottom: 14px; }
+      .toolbar-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+      .toolbar-controls .range { grid-template-columns: none; display: flex; gap: 8px; margin-inline-start: auto; }
+      .range button { padding: 0 16px; }
+
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
+      .grid > .wide { grid-column: 1 / -1; }
+      .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+      .kpi { padding: 16px 18px; border-radius: 16px; }
+      .kpi b { font-size: 22px; }
+      .col-bar { height: 190px; }
+      .hbar-track { height: 16px; }
+    }
+    @media (min-width: 560px) and (max-width: 1023px) {
+      .times { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+      .time-field { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; gap: 6px; }
+      .time-field label { grid-column: 1 / -1; }
+    }
+  </style>
+</head>
+<body>
+  <!-- نوار کناری: فقط دسکتاپ -->
+  <aside class="side" aria-label="ناوبری">
+    <div class="brand">
+      <span class="logo" data-logo></span>
+      <span><b>ساعت کار</b><small>نسخه آفلاین</small></span>
+    </div>
+    <nav id="side-nav" class="side-nav" aria-label="بخش‌ها"></nav>
+    <div class="side-foot">
+      <button id="btn-install-desk" class="btn-more" type="button" hidden style="margin:0">نصب روی سیستم</button>
+      <div class="offline-pill"><i></i><span id="side-storage-label">ذخیره محلی فعال</span></div>
+      <p id="who-side" class="who" hidden></p>
+    </div>
+  </aside>
+
+  <!-- نوار بالا: فقط موبایل -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" data-logo></span>
+      <div>
+        <h1>ساعت کار</h1>
+        <p id="who" class="who" hidden></p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button id="btn-install" class="btn-ghost" type="button" hidden>نصب اپ</button>
+      <button id="btn-today" class="btn-ghost" type="button" hidden>امروز</button>
+    </div>
+  </header>
+
+  <main class="page" id="page">
+    <!-- بنر راهنمای نصب iOS -->
+    <div id="ios-banner" class="banner" hidden>
+      <span>برای نصب و حفظ دائمی اطلاعات در آیفون، دکمه‌ی <b>Share</b> پایین سافاری را بزنید و <b>Add to Home Screen</b> را انتخاب کنید.</span>
+      <button id="ios-banner-close" class="banner-close" type="button" aria-label="بستن">×</button>
+    </div>
+
+    <!-- بنر یادآور خروجی/پشتیبان -->
+    <div id="backup-banner" class="banner warn" hidden>
+      <span id="backup-banner-text"></span>
+      <button id="backup-banner-close" class="banner-close" type="button" aria-label="بستن">×</button>
+    </div>
+
+    <!-- زبانه‌ها -->
+    <div id="seg" class="seg" role="tablist" aria-label="بخش‌ها" hidden>
+      <button id="tab-log" class="on" type="button" role="tab" aria-selected="true">
+        <svg class="i" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16M9 15l2 2 4-4"/></svg>ثبت ساعت
+      </button>
+      <button id="tab-stats" type="button" role="tab" aria-selected="false">
+        <svg class="i" viewBox="0 0 24 24"><path d="M5 20V12M12 20V5M19 20v-6"/></svg>آمار و اکسل
+      </button>
+      <button id="tab-settings" type="button" role="tab" aria-selected="false">
+        <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>پروژه‌ها و تنظیمات
+      </button>
+    </div>
+
+    <!-- شروع اولیه (پروفایل محلی) -->
+    <section class="view" id="view-onboard" hidden>
+      <div class="panel">
+        <h2>خوش آمدید به ساعت کار</h2>
+        <p class="hint">تمام اطلاعات شما به‌صورت کاملاً آفلاین و فقط روی همین دستگاه ذخیره می‌شود. نام و سمت شما برای درج در فایل اکسل خروجی استفاده می‌شود.</p>
+        <div class="field">
+          <label for="ob-name">نام و نام خانوادگی</label>
+          <input type="text" id="ob-name" autocomplete="name" maxlength="60" placeholder="مثلاً علی رضایی">
+        </div>
+        <div class="field">
+          <label for="ob-position">سمت / واحد (اختیاری)</label>
+          <input type="text" id="ob-position" autocomplete="organization-title" maxlength="60" placeholder="مثلاً پژوهشگر / برنامه‌نویس">
+        </div>
+        <p id="ob-error" class="error-box" hidden></p>
+        <button id="ob-start" class="btn-primary" type="button">شروع استفاده</button>
+
+        <div class="onboard-or">
+          <p class="hint" style="margin-bottom:8px">قبلاً روی دستگاه دیگری فایل پشتیبان (JSON) گرفته‌اید؟</p>
+          <button id="ob-restore" class="btn-more" type="button" style="margin:0">بازیابی از فایل پشتیبان</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ثبت ساعت و پروژه‌ها -->
+    <section class="view" id="view-log" role="tabpanel" aria-labelledby="tab-log" hidden>
+      <div class="panel form-panel">
+        <div class="panel-head">
+          <h2>ثبت روزانه</h2>
+          <button id="btn-today-desk" class="btn-ghost desk-only" type="button" hidden>برو به امروز</button>
+        </div>
+
+        <div class="datebar">
+          <button id="btn-prev" class="step" type="button" aria-label="روز قبل">
+            <svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+          </button>
+          <button id="btn-date" class="date-label" type="button" aria-haspopup="dialog">
+            <span id="date-main">در حال بارگذاری…</span>
+            <span id="date-sub"></span>
+          </button>
+          <button id="btn-next" class="step" type="button" aria-label="روز بعد">
+            <svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
+          </button>
+        </div>
+        <div id="cal-log" class="calendar" role="dialog" aria-label="انتخاب تاریخ" hidden></div>
+
+        <div class="summary">
+          <span id="sum-range" class="quiet">ساعتی ثبت نشده</span>
+          <span id="sum-dur" hidden></span>
+        </div>
+
+        <div class="times">
+          <div class="time-field">
+            <label for="in-start">شروع</label>
+            <input type="time" id="in-start">
+            <button class="btn-now" type="button" data-target="in-start">الان</button>
+          </div>
+          <div class="time-field">
+            <label for="in-end">اتمام</label>
+            <input type="time" id="in-end">
+            <button class="btn-now" type="button" data-target="in-end">الان</button>
+          </div>
+        </div>
+
+        <!-- پروژه‌ها و توضیحات هر پروژه -->
+        <div class="proj-section">
+          <div class="proj-head">
+            <label>پروژه‌ها و اقدامات امروز</label>
+            <button id="btn-copy-prev" class="btn-link" type="button" hidden>تکرار پروژه‌های روز قبل</button>
+          </div>
+          <div id="proj-chips" class="proj-chips"></div>
+          <div id="new-proj-row" class="new-proj-row" hidden>
+            <input type="text" id="new-proj-input" maxlength="80" placeholder="نام پروژه جدید را بنویسید…">
+            <button id="new-proj-add" type="button">افزودن</button>
+          </div>
+          <div id="proj-cards" class="proj-cards"></div>
+        </div>
+
+        <div class="general-note">
+          <label for="in-general">توضیح کلی / غیرپروژه‌ای (اختیاری)</label>
+          <textarea id="in-general" rows="2" maxlength="4000" placeholder="مثلاً مرخصی، تعطیلی، جلسه عمومی یا کارهای متفرقه…"></textarea>
+        </div>
+
+        <div class="actions">
+          <button id="btn-save" class="btn-primary" type="button">ذخیره</button>
+          <button id="btn-delete" class="btn-danger" type="button" hidden>حذف</button>
+        </div>
+        <p id="form-status" class="status" aria-live="polite"></p>
+      </div>
+
+      <div class="panel list-panel">
+        <div class="panel-head">
+          <h2>روزهای اخیر</h2>
+          <select id="log-filter" class="filter-select" aria-label="فیلتر بر اساس پروژه" hidden></select>
+        </div>
+        <ul id="days" class="days"></ul>
+        <button id="btn-more" class="btn-more" type="button">نمایش بیشتر</button>
+      </div>
+    </section>
+
+    <!-- آمار و خروجی اکسل -->
+    <section class="view" id="view-stats" role="tabpanel" aria-labelledby="tab-stats" hidden>
+      <div class="panel toolbar">
+        <div class="toolbar-head">
+          <div>
+            <h2>آمار و خروجی اکسل</h2>
+            <p id="stats-sub" class="hint"></p>
+          </div>
+          <div class="export-group">
+            <button id="btn-export-primary" class="btn-export" type="button">
+              <svg class="i" viewBox="0 0 24 24"><path d="M12 4v12M6 10l6 6 6-6M5 20h14"/></svg><span id="export-primary-label">دانلود اکسل</span>
+            </button>
+            <button id="btn-export-dl" class="btn-export outline" type="button" hidden title="دانلود فایل اکسل" aria-label="دانلود فایل اکسل">
+              <svg class="i" viewBox="0 0 24 24"><path d="M12 4v12M6 10l6 6 6-6M5 20h14"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="toolbar-controls">
+          <div id="chips" class="chips"></div>
+          <div class="range">
+            <button id="range-from" type="button"></button>
+            <span>تا</span>
+            <button id="range-to" type="button"></button>
+          </div>
+        </div>
+        <div id="cal-stats" class="calendar" role="dialog" aria-label="انتخاب بازه" hidden></div>
+      </div>
+      <div id="stats-body" class="grid"></div>
+    </section>
+
+    <!-- پروژه‌ها و تنظیمات -->
+    <section class="view" id="view-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
+      <!-- مدیریت پروژه‌ها -->
+      <div class="panel">
+        <div class="panel-head" style="margin-bottom:4px">
+          <h2 style="color:var(--text)">مدیریت پروژه‌ها</h2>
+          <button id="btn-toggle-archived" class="btn-link" type="button" hidden></button>
+        </div>
+        <p class="hint">پروژه‌های پرتکرارتان را اینجا اضافه یا ویرایش کنید تا هنگام ثبت روزانه با یک لمس انتخاب شوند.</p>
+        <div style="margin-top:12px">
+          <div class="new-proj-row" style="margin-bottom:0">
+            <input type="text" id="set-proj-name" maxlength="80" placeholder="نام پروژه جدید…">
+            <button id="set-proj-add" type="button">افزودن</button>
+          </div>
+          <div id="set-proj-colors" class="swatches" aria-label="رنگ پروژه"></div>
+        </div>
+        <div id="proj-manage-list" class="proj-manage-list"></div>
+      </div>
+
+      <!-- پروفایل و پشتیبان‌گیری -->
+      <div style="display:grid;gap:12px">
+        <div class="panel">
+          <h2>مشخصات فردی (برای فایل اکسل)</h2>
+          <p class="hint">این نام و سمت روی عنوان و نام فایل اکسل خروجی قرار می‌گیرد.</p>
+          <div class="field" style="margin-top:12px">
+            <label for="set-name">نام و نام خانوادگی</label>
+            <input type="text" id="set-name" maxlength="60">
+          </div>
+          <div class="field">
+            <label for="set-position">سمت / واحد</label>
+            <input type="text" id="set-position" maxlength="60" placeholder="اختیاری">
+          </div>
+          <button id="set-profile-save" class="btn-primary" type="button" style="width:100%">ذخیره مشخصات</button>
+        </div>
+
+        <div class="panel">
+          <h2>پشتیبان‌گیری و انتقال بین دستگاه</h2>
+          <p class="hint">چون اطلاعات فقط روی همین دستگاه ذخیره می‌شود، بهتر است هر چند هفته یک فایل پشتیبان نگه دارید.</p>
+          <div id="backup-stats" class="backup-stats"></div>
+          <div class="backup-actions">
+            <button id="btn-backup-export" class="btn-export" type="button">ذخیره فایل پشتیبان (JSON)</button>
+            <button id="btn-backup-import" class="btn-export outline" type="button">بازیابی پشتیبان</button>
+          </div>
+          <div id="merge-box" class="merge-box" hidden>
+            <p id="merge-summary"></p>
+            <div class="backup-actions">
+              <button id="btn-merge-smart" class="btn-export" type="button">ادغام هوشمند (پیشنهادی)</button>
+              <button id="btn-merge-replace" class="btn-sm danger" type="button" style="height:40px;padding:0 14px">جایگزینی کامل</button>
+              <button id="btn-merge-cancel" class="btn-sm" type="button" style="height:40px;padding:0 14px">انصراف</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>راهنمای نصب آفلاین</h2>
+          <ul class="guide-list">
+            <li><b>اندروید (Chrome):</b> روی دکمه‌ی «نصب اپ» بزنید یا از منوی سه‌نقطه گزینه‌ی <b>Add to Home screen / Install app</b> را انتخاب کنید.</li>
+            <li><b>آیفون (Safari):</b> دکمه‌ی <b>Share</b> پایین صفحه و سپس <b>Add to Home Screen</b> را بزنید.</li>
+            <li><b>کامپیوتر (Chrome / Edge):</b> آیکون نصب در انتهای نوار آدرس را بزنید تا مثل یک نرم‌افزار مستقل باز شود.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <input type="file" id="backup-file-input" accept=".json,application/json" hidden>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/jalali.js" defer></script>
+  <script src="js/db.js" defer></script>
+  <script src="js/xlsx.js" defer></script>
+  <script src="js/app.js" defer></script>
+</body>
+</html>
