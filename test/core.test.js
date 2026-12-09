@@ -3,6 +3,7 @@ const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const zlib = require('zlib');
 const { execFileSync } = require('child_process');
 
 const J = require('../js/jalali.js');
@@ -260,6 +261,52 @@ test('buildXlsx produces valid 2-sheet OOXML with formulas, totals, project brea
 test('buildFilename formats Persian name safely without invalid path chars', () => {
   const fn = X.buildFilename({ jy: 1405, jm: 9, jd: 1 }, { jy: 1405, jm: 9, jd: 30 }, 'علی / رضایی*');
   assert.strictEqual(fn, 'ساعت-کاری_علی رضایی_1405-09-01_تا_1405-09-30.xlsx');
+});
+
+// ---------- لوگو و آیکون‌های برند ----------
+test('In-app logo matches brand/mark.svg and generated icons carry the brand colors', () => {
+  const root = path.join(__dirname, '..');
+  const mark = fs.readFileSync(path.join(root, 'brand', 'mark.svg'), 'utf8');
+  const app = fs.readFileSync(path.join(root, 'js', 'app.js'), 'utf8');
+  // هر خطِ داخل نشانِ SVG باید عیناً در ثابتِ LOGO باشد
+  const inner = mark.replace(/<!--[\s\S]*?-->/, '').replace(/<svg[^>]*>/, '').replace(/<\/svg>/, '')
+    .split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  assert.ok(inner.length >= 2);
+  inner.forEach((line) => assert.ok(app.includes("'" + line + "'"), 'LOGO is missing: ' + line));
+
+  // آیکون‌ها با فیلترِ «هیچ» نوشته می‌شوند؛ پیکسل‌ها مستقیم از داده‌ی بازشده خوانده می‌شوند
+  function pixels(name) {
+    const buf = fs.readFileSync(path.join(root, 'icons', name));
+    assert.strictEqual(buf.readUInt32BE(0), 0x89504e47, name + ' is not a PNG');
+    const w = buf.readUInt32BE(16);
+    const h = buf.readUInt32BE(20);
+    const idat = [];
+    for (let pos = 8; pos + 12 <= buf.length;) {
+      const len = buf.readUInt32BE(pos);
+      if (buf.toString('ascii', pos + 4, pos + 8) === 'IDAT') idat.push(buf.subarray(pos + 8, pos + 8 + len));
+      pos += 12 + len;
+    }
+    const raw = zlib.inflateSync(Buffer.concat(idat));
+    const row = 1 + w * 4;
+    return { w, h, at: (x, y) => Array.from(raw.subarray(y * row + 1 + x * 4, y * row + 5 + x * 4)) };
+  }
+
+  const ORANGE = [246, 149, 32, 255]; // #f69520
+  const icon = pixels('icon-512.png');
+  assert.deepStrictEqual([icon.w, icon.h], [512, 512]);
+  assert.deepStrictEqual(icon.at(256, 460), ORANGE);            // پس‌زمینه‌ی نارنجی
+  assert.deepStrictEqual(icon.at(153, 235), [255, 255, 255, 255]); // موجِ سفید
+  assert.deepStrictEqual(icon.at(304, 141), [15, 118, 110, 255]);  // نقطه‌ی زمردی
+  assert.strictEqual(icon.at(0, 0)[3], 0);                      // بیرونِ دایره شفاف است
+
+  const square = pixels('icon-maskable-512.png');
+  assert.deepStrictEqual(square.at(0, 0), ORANGE);              // ماسک‌پذیر: مربعِ کاملِ بی‌شفافیت
+
+  [['icon-192.png', 192], ['apple-touch-icon.png', 180], ['favicon-48.png', 48], ['favicon-32.png', 32], ['favicon-16.png', 16]]
+    .forEach(([name, size]) => {
+      const p = pixels(name);
+      assert.deepStrictEqual([p.w, p.h], [size, size], name);
+    });
 });
 
 console.log('Tests finished: ' + passed + ' passed, ' + failed + ' failed');

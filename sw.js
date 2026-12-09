@@ -2,7 +2,7 @@
    - تمام فایل‌های اپ در install پیش‌کش می‌شوند تا بعد از نصب ۱۰۰٪ بدون اینترنت اجرا شود
    - استراتژی Cache-First با به‌روزرسانی پس‌زمینه (Stale-While-Revalidate) برای بازشدن آنی
    - هیچ درخواست خارجی‌ای ارسال نمی‌شود */
-const CACHE = 'saatkar-offline-v1';
+const CACHE = 'saatkar-offline-v2';
 const SHELL = [
   './',
   './index.html',
@@ -17,6 +17,7 @@ const SHELL = [
   './icons/apple-touch-icon.png',
   './icons/favicon-48.png',
   './icons/favicon-16.png',
+  './icons/favicon-32.png',
   './fonts/Vazirmatn-Regular.woff2',
   './fonts/Vazirmatn-SemiBold.woff2',
   './fonts/Vazirmatn-Bold.woff2',

@@ -345,7 +345,7 @@
       '<mergeCells count="1"><mergeCell ref="A1:E1"/></mergeCells>' +
       '</worksheet>';
 
-    // ---------- استایل‌ها (تم زمردی #0F766E، خوانا و تمیز در اکسل) ----------
+    // ---------- استایل‌ها (پالتِ برند: نارنجی #F69520 با متنِ تیره؛ خوانا و تمیز در اکسل) ----------
     // s=0 پیش‌فرض | s=1 هدر جدول | s=2 ساعت hh:mm | s=3 مدت [h]:mm
     // s=4 متن وسط‌چین با حاشیه | s=5 متن چندخطی راست‌چین با حاشیه
     // s=6 نوار عنوان بالا | s=7 نوار اطلاعات متا | s=8 جمع کل متن وسط | s=9 جمع کل زمان | s=10 جمع کل متن راست
@@ -356,25 +356,25 @@
       '<numFmt numFmtId="165" formatCode="[h]:mm"/>' +
       '</numFmts>' +
       '<fonts count="4">' +
-      '<font><sz val="11"/><color rgb="FF0F2927"/><name val="Tahoma"/></font>' +
-      '<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Tahoma"/></font>' +
-      '<font><b/><sz val="12"/><color rgb="FF0F2927"/><name val="Tahoma"/></font>' +
-      '<font><sz val="10"/><color rgb="FF4B6B67"/><name val="Tahoma"/></font>' +
+      '<font><sz val="11"/><color rgb="FF1C2725"/><name val="Tahoma"/></font>' +
+      '<font><b/><sz val="11"/><color rgb="FF231A08"/><name val="Tahoma"/></font>' +
+      '<font><b/><sz val="12"/><color rgb="FF1C2725"/><name val="Tahoma"/></font>' +
+      '<font><sz val="10"/><color rgb="FF5B6B68"/><name val="Tahoma"/></font>' +
       '</fonts>' +
       '<fills count="5">' +
       '<fill><patternFill patternType="none"/></fill>' +
       '<fill><patternFill patternType="gray125"/></fill>' +
-      '<fill><patternFill patternType="solid"><fgColor rgb="FF0F766E"/><bgColor indexed="64"/></patternFill></fill>' +
-      '<fill><patternFill patternType="solid"><fgColor rgb="FFE4F4F2"/><bgColor indexed="64"/></patternFill></fill>' +
-      '<fill><patternFill patternType="solid"><fgColor rgb="FFF3F9F8"/><bgColor indexed="64"/></patternFill></fill>' +
+      '<fill><patternFill patternType="solid"><fgColor rgb="FFF69520"/><bgColor indexed="64"/></patternFill></fill>' +
+      '<fill><patternFill patternType="solid"><fgColor rgb="FFFDF0DC"/><bgColor indexed="64"/></patternFill></fill>' +
+      '<fill><patternFill patternType="solid"><fgColor rgb="FFFBF4E8"/><bgColor indexed="64"/></patternFill></fill>' +
       '</fills>' +
       '<borders count="2">' +
       '<border><left/><right/><top/><bottom/><diagonal/></border>' +
       '<border>' +
-      '<left style="thin"><color rgb="FFD4E6E3"/></left>' +
-      '<right style="thin"><color rgb="FFD4E6E3"/></right>' +
-      '<top style="thin"><color rgb="FFD4E6E3"/></top>' +
-      '<bottom style="thin"><color rgb="FFD4E6E3"/></bottom>' +
+      '<left style="thin"><color rgb="FFF0DCC0"/></left>' +
+      '<right style="thin"><color rgb="FFF0DCC0"/></right>' +
+      '<top style="thin"><color rgb="FFF0DCC0"/></top>' +
+      '<bottom style="thin"><color rgb="FFF0DCC0"/></bottom>' +
       '<diagonal/>' +
       '</border>' +
       '</borders>' +

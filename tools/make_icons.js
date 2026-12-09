@@ -1,17 +1,14 @@
 'use strict';
-// آیکون‌های PNG اپ آفلاین «ساعت کار» را از لوگوی «ti» می‌سازد:
-//   node tools/make_icons.js [پوشه‌ی خروجی] [--svg <مسیرِ icon.svg>]
-// طرح: کاشیِ گردِ زمردی (#0f766e) با «ti» سفیدِ ایتالیک (متمایز از نسخه‌ی آنلاین).
+// آیکون‌های PNG اپ آفلاین «ساعت کار» را از لوگوی جدید (brand/icon.svg) می‌سازد:
+//   node tools/make_icons.js [پوشه‌ی خروجی]
+// طرح: دایره‌ی نارنجی (#f69520)، موجِ سفید و نقطه‌ی زمردی (#0f766e) — همان «Asset 4.svg».
 // بدون هیچ وابستگی؛ لبه‌ها با پیمایشِ خطی (scanline) و انتگرالِ دقیق در x نرم می‌شوند.
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 
-const args = process.argv.slice(2);
-const OUT = args.find((a, idx) => !a.startsWith('--') && args[idx - 1] !== '--svg') || path.join(__dirname, '..', 'icons');
-const SVG_OUT = args.includes('--svg') ? args[args.indexOf('--svg') + 1] : path.join(__dirname, '..', 'brand', 'icon.svg');
+const OUT = process.argv.slice(2).find((a) => !a.startsWith('--')) || path.join(__dirname, '..', 'icons');
 fs.mkdirSync(OUT, { recursive: true });
-if (SVG_OUT) fs.mkdirSync(path.dirname(SVG_OUT), { recursive: true });
 
 // ---------- PNG ----------
 const CRC_TABLE = (() => {
@@ -44,7 +41,7 @@ function writePng(file, width, height, rgba) {
   ihdr[8] = 8; ihdr[9] = 6; ihdr[10] = 0; ihdr[11] = 0; ihdr[12] = 0;
   const raw = Buffer.alloc(height * (width * 4 + 1));
   for (let y = 0; y < height; y++) {
-    raw[y * (width * 4 + 1)] = 0;
+    raw[y * (width * 4 + 1)] = 0; // فیلتر «هیچ»
     rgba.copy(raw, y * (width * 4 + 1) + 1, y * width * 4, (y + 1) * width * 4);
   }
   const png = Buffer.concat([sig, chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))]);
@@ -52,74 +49,84 @@ function writePng(file, width, height, rgba) {
   return png.length;
 }
 
-// ---------- لوگو ----------
-const TILE_HEX = '#0f766e';
-const TILE = [0x0f, 0x76, 0x6e]; // #0f766e — زمردی/آبی‌نفتیِ نسخه‌ی آفلاین
-const MARK = [255, 255, 255];
+// ---------- لوگو: دایره، مسیر و نقطه به ترتیبِ رسم در فایل ----------
+const SVG = fs.readFileSync(path.join(__dirname, '..', 'brand', 'icon.svg'), 'utf8');
+function attr(tag, name) {
+  const m = new RegExp('\\b' + name + '="([^"]*)"').exec(tag);
+  return m ? m[1] : '';
+}
+// «#fff» یا «#f69520» → [r, g, b]
+function hexColor(value) {
+  let h = String(value).trim().replace(/^#/, '');
+  if (h.length === 3) h = h.split('').map((c) => c + c).join('');
+  return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+}
+const BOX = attr(/<svg[^>]*>/.exec(SVG)[0], 'viewBox').split(/[\s,]+/).map(Number); // x y w h
+const SHAPES = Array.from(SVG.matchAll(/<(path|circle)\b([^>]*)>/g), (m) => ({
+  kind: m[1],
+  d: attr(m[2], 'd'),
+  cx: Number(attr(m[2], 'cx')),
+  cy: Number(attr(m[2], 'cy')),
+  r: Number(attr(m[2], 'r')),
+  rgb: hexColor(attr(m[2], 'fill')),
+}));
 
-const LOGO = { size: 165, radius: 46.5, font: 96.83, upm: 2048, advance: 1126, x: 31.53, baseline: 110.19 };
-
-const GLYPHS = {
-  italic: [
-    'M885 14Q822 -1 760.5 -7.5Q699 -14 651 -14Q549 -14 476.5 8.5Q404 31 362.0 80.0Q320 129 309.5 206.5Q299 284 322 395L414 858H133L162 1004H442L498 1280L682 1325L616 1004H1067L1038 858H588L494 389Q480 320 483.0 271.5Q486 223 507.0 192.0Q528 161 568.0 147.0Q608 133 670 133Q707 133 763.0 140.5Q819 148 885 164Z',
-    'M543 1282Q543 1313 554.0 1339.0Q565 1365 584.5 1384.0Q604 1403 630.0 1414.0Q656 1425 686 1425Q715 1425 739.0 1414.5Q763 1404 780.5 1386.5Q798 1369 807.5 1345.0Q817 1321 817 1294Q817 1263 806.0 1237.0Q795 1211 775.5 1192.0Q756 1173 730.0 1162.0Q704 1151 674 1151Q645 1151 620.5 1161.5Q596 1172 579.0 1189.5Q562 1207 552.5 1231.0Q543 1255 543 1282ZM956 63Q887 25 810.5 3.5Q734 -18 647 -18Q576 -18 528.0 2.0Q480 22 454.5 65.5Q429 109 426.0 177.0Q423 245 442 342L510 678Q522 735 521.5 773.5Q521 812 511.0 835.0Q501 858 481.5 867.5Q462 877 436 877Q368 877 302.0 850.5Q236 824 168 786V940Q237 978 313.5 1000.0Q390 1022 477 1022Q548 1022 596.0 1002.0Q644 982 669.5 938.5Q695 895 698.0 827.0Q701 759 682 662L614 326Q603 268 603.0 230.0Q603 192 613.5 169.0Q624 146 643.0 136.5Q662 127 688 127Q756 127 822.0 153.5Q888 180 956 217Z',
-  ],
-  bold: [
-    'M897 14Q828 -3 759.5 -13.0Q691 -23 631 -23Q531 -23 459.5 -1.0Q388 21 346.0 69.0Q304 117 293.5 194.0Q283 271 305 381L395 826H123L160 1016H432L485 1276L748 1341L682 1016H1077L1040 826H645L555 379Q545 328 545.5 289.5Q546 251 560.5 227.0Q575 203 604.0 189.5Q633 176 680 176Q736 176 791.0 186.0Q846 196 897 208Z',
-    'M655 340Q637 245 656.0 206.5Q675 168 731 168Q778 168 835.0 188.5Q892 209 965 244V57Q900 22 825.5 -0.5Q751 -23 674 -23Q503 -23 436.0 65.5Q369 154 408 348L473 676Q492 771 472.0 809.5Q452 848 397 848Q351 848 293.5 827.5Q236 807 164 772V959Q229 995 303.0 1017.0Q377 1039 455 1039Q625 1039 692.0 950.0Q759 861 721 668ZM856 1303Q856 1267 842.0 1236.0Q828 1205 804.5 1182.5Q781 1160 750.5 1147.5Q720 1135 686 1135Q651 1135 622.0 1147.5Q593 1160 572.0 1180.5Q551 1201 539.5 1228.5Q528 1256 528 1286Q528 1322 542.0 1352.5Q556 1383 580.0 1405.5Q604 1428 635.0 1441.0Q666 1454 700 1454Q736 1454 764.5 1441.5Q793 1429 813.5 1408.0Q834 1387 845.0 1360.0Q856 1333 856 1303Z',
-  ],
-};
-
+// مسیرِ SVG («M L H V C S Z»، مطلق و نسبی) → فهرستِ کانتورها؛ هر کانتور آرایه‌ی نقطه‌ی [x, y]
 function parsePath(d) {
   const contours = [];
+  const tok = d.match(/[MmZzLlHhVvCcSs]|-?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/g) || [];
+  const N = 28; // هر منحنیِ درجه‌سوم به این تعداد پاره‌خط تقسیم می‌شود
   let cur = null, x = 0, y = 0, sx = 0, sy = 0;
-  const tok = d.match(/[MLQHVZ]|-?[\d.]+/gi) || [];
-  let i = 0, cmd = '';
+  let i = 0, cmd = '', px = 0, py = 0; // px, py: نقطه‌ی کنترلِ دومِ منحنیِ قبلی (برای S)
   const num = () => parseFloat(tok[i++]);
+  const rel = (nx, ny) => (cmd === cmd.toLowerCase() ? [x + nx, y + ny] : [nx, ny]);
+  const cubic = (x1, y1, x2, y2, x3, y3) => {
+    for (let k = 1; k <= N; k++) {
+      const t = k / N, u = 1 - t;
+      cur.push([u * u * u * x + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x3,
+        u * u * u * y + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y3]);
+    }
+  };
   const close = () => { if (cur && cur.length > 2) contours.push(cur); cur = null; };
   while (i < tok.length) {
-    if (/[A-Za-z]/.test(tok[i])) cmd = tok[i++].toUpperCase();
-    if (cmd === 'M') { close(); x = sx = num(); y = sy = num(); cur = [[x, y]]; cmd = 'L'; }
-    else if (cmd === 'L') { x = num(); y = num(); cur.push([x, y]); }
-    else if (cmd === 'H') { x = num(); cur.push([x, y]); }
-    else if (cmd === 'V') { y = num(); cur.push([x, y]); }
-    else if (cmd === 'Q') {
-      const cx = num(), cy = num(), ex = num(), ey = num();
-      const N = 16;
-      for (let k = 1; k <= N; k++) {
-        const t = k / N, u = 1 - t;
-        cur.push([u * u * x + 2 * u * t * cx + t * t * ex, u * u * y + 2 * u * t * cy + t * t * ey]);
-      }
-      x = ex; y = ey;
-    } else if (cmd === 'Z') { close(); x = sx; y = sy; cmd = ''; }
-    else throw new Error('unknown path command: ' + cmd);
+    if (/^[A-Za-z]$/.test(tok[i])) cmd = tok[i++];
+    const lower = cmd.toLowerCase();
+    if (lower === 'm') {
+      close();
+      [x, y] = rel(num(), num());
+      sx = x; sy = y;
+      cur = [[x, y]];
+      cmd = lower === cmd ? 'l' : 'L';
+    } else if (lower === 'l') { [x, y] = rel(num(), num()); cur.push([x, y]); }
+    else if (lower === 'h') { x = rel(num(), 0)[0]; cur.push([x, y]); }
+    else if (lower === 'v') { y = rel(0, num())[1]; cur.push([x, y]); }
+    else if (lower === 'c') {
+      const a = rel(num(), num()), b = rel(num(), num()), c = rel(num(), num());
+      cubic(a[0], a[1], b[0], b[1], c[0], c[1]);
+      px = b[0]; py = b[1]; x = c[0]; y = c[1];
+    } else if (lower === 's') {
+      const b = rel(num(), num()), c = rel(num(), num());
+      cubic(2 * x - px, 2 * y - py, b[0], b[1], c[0], c[1]);
+      px = b[0]; py = b[1]; x = c[0]; y = c[1];
+    } else if (lower === 'z') { close(); x = sx; y = sy; cmd = ''; }
+    else throw new Error('unsupported path command: ' + cmd);
   }
   close();
   return contours;
 }
 
-function textContours(set, s, ox, oy) {
-  const out = [];
-  GLYPHS[set].forEach((d, g) => {
-    parsePath(d).forEach((c) => out.push(c.map(([px, py]) => [ox + (px + g * LOGO.advance) * s, oy - py * s])));
-  });
-  return out;
+// دایره به‌صورت کانتور؛ تعدادِ ضلع‌ها با مقیاسِ پیکسلی تنظیم می‌شود
+function circle(cx, cy, r, k) {
+  const n = Math.max(32, Math.ceil(2 * r * k));
+  const pts = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * 2 * Math.PI;
+    pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]);
+  }
+  return pts;
 }
 
-function tileContours(size, radius) {
-  if (!radius) return [[[0, 0], [size, 0], [size, size], [0, size]]];
-  const r = radius, pts = [];
-  const corner = (cx, cy, from) => {
-    const N = Math.max(8, Math.ceil(r / 2));
-    for (let k = 0; k <= N; k++) {
-      const a = (from + (90 * k) / N) * Math.PI / 180;
-      pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]);
-    }
-  };
-  corner(size - r, r, -90); corner(size - r, size - r, 0); corner(r, size - r, 90); corner(r, r, 180);
-  return [pts];
-}
-
+// پوششِ هر پیکسل (۰..۱) با قاعده‌ی غیرصفر: در هر ردیفِ زیرنمونه، هم‌پوشانیِ دقیقِ بازه‌ها با ستون‌ها جمع می‌شود
 function coverage(contours, size, SS) {
   const cov = new Float64Array(size * size);
   const edges = [];
@@ -141,7 +148,7 @@ function coverage(contours, size, SS) {
         else if (y1 <= y && y < y0) { xs[n] = x0 + (y - y0) * (x1 - x0) / (y1 - y0); dirs[n++] = -1; }
       }
       for (let k = 0; k < n; k++) order[k] = k;
-      for (let a = 1; a < n; a++) {
+      for (let a = 1; a < n; a++) { // درجِ ساده: تعدادِ برش‌ها در هر خط کم است
         const v = order[a];
         let b = a - 1;
         while (b >= 0 && xs[order[b]] > xs[v]) { order[b + 1] = order[b]; b--; }
@@ -152,7 +159,7 @@ function coverage(contours, size, SS) {
         const prev = winding;
         winding += dirs[order[k]];
         if (prev === 0) start = xs[order[k]];
-        else if (winding === 0) {
+        else if (winding === 0) { // بازه‌ی [start, end) پُر است
           const end = xs[order[k]];
           let cx = Math.max(0, Math.floor(start)), pos = Math.max(start, cx);
           const last = Math.min(size, Math.ceil(end));
@@ -168,61 +175,53 @@ function coverage(contours, size, SS) {
   return cov;
 }
 
-function compose(size, radius, text, full) {
-  const tile = full ? null : coverage(tileContours(size, radius), size, 32);
-  const mark = coverage(text, size, 32);
+// یک بوم: پس‌زمینه‌ی شفاف (یا مربعِ کامل به رنگِ دایره) + شکل‌ها به ترتیبِ سند (source-over).
+// zoom: بزرگ‌نماییِ نشان حول مرکزِ بوم؛ full → مربعِ کاملِ بی‌شفافیت (برای ماسکِ سیستم و iOS)
+function compose(size, opts) {
+  const k = (size / BOX[2]) * (opts.zoom || 1);
+  const cx = BOX[0] + BOX[2] / 2;
+  const cy = BOX[1] + BOX[3] / 2;
+  const to = (p) => [size / 2 + (p[0] - cx) * k, size / 2 + (p[1] - cy) * k];
+  const masks = SHAPES.map((s) => coverage(
+    (s.kind === 'circle' ? [circle(s.cx, s.cy, s.r, k)] : parsePath(s.d)).map((c) => c.map(to)), size, 32));
+
   const img = Buffer.alloc(size * size * 4);
+  const bg = SHAPES[0].rgb;
   for (let p = 0; p < size * size; p++) {
-    const a = tile ? Math.min(1, tile[p]) : 1;
-    const m = Math.min(a, mark[p]);
-    img[p * 4] = Math.round(TILE[0] * (a - m) + MARK[0] * m);
-    img[p * 4 + 1] = Math.round(TILE[1] * (a - m) + MARK[1] * m);
-    img[p * 4 + 2] = Math.round(TILE[2] * (a - m) + MARK[2] * m);
+    let a = opts.full ? 1 : 0;
+    let r = bg[0], g = bg[1], b = bg[2];
+    SHAPES.forEach((s, i) => {
+      const m = Math.min(1, masks[i][p]);
+      const da = a * (1 - m);
+      const oa = m + da;
+      if (oa > 0) {
+        r = (s.rgb[0] * m + r * da) / oa;
+        g = (s.rgb[1] * m + g * da) / oa;
+        b = (s.rgb[2] * m + b * da) / oa;
+      }
+      a = oa;
+    });
+    img[p * 4] = Math.round(r);
+    img[p * 4 + 1] = Math.round(g);
+    img[p * 4 + 2] = Math.round(b);
     img[p * 4 + 3] = Math.round(a * 255);
   }
   return img;
 }
 
 function render(file, size, opts) {
-  const k = size / LOGO.size;
-  const text = textContours(opts.glyphs, opts.fontScale * k, opts.x * k, opts.baseline * k);
-  const bytes = writePng(path.join(OUT, file), size, size, compose(size, opts.full ? 0 : LOGO.radius * k, text, !!opts.full));
+  const bytes = writePng(path.join(OUT, file), size, size, compose(size, opts));
   console.log(file + '  ' + size + 'x' + size + '  ' + bytes + ' bytes');
 }
 
-const AS_IS = { glyphs: 'italic', fontScale: LOGO.font / LOGO.upm, x: LOGO.x, baseline: LOGO.baseline };
-
-function textBox(set) {
-  const box = [Infinity, Infinity, -Infinity, -Infinity];
-  textContours(set, 1, 0, 0).forEach((c) => c.forEach(([x, y]) => {
-    box[0] = Math.min(box[0], x); box[1] = Math.min(box[1], y);
-    box[2] = Math.max(box[2], x); box[3] = Math.max(box[3], y);
-  }));
-  return box;
-}
-function centered(set, width) {
-  const b = textBox(set);
-  const s = (width * LOGO.size) / (b[2] - b[0]);
-  return { glyphs: set, fontScale: s, x: LOGO.size / 2 - ((b[0] + b[2]) / 2) * s, baseline: LOGO.size / 2 - ((b[1] + b[3]) / 2) * s };
-}
-
-render('icon-192.png', 192, AS_IS);
-render('icon-512.png', 512, AS_IS);
-render('icon-maskable-512.png', 512, Object.assign({}, AS_IS, { full: true }));
-render('apple-touch-icon.png', 180, Object.assign({}, AS_IS, { full: true }));
-render('favicon-48.png', 48, AS_IS);
-render('favicon-16.png', 16, centered('bold', 0.82));
+// آیکونِ نصب (اندروید/دسکتاپ): خودِ لوگو — دایره با گوشه‌های شفاف
+render('icon-192.png', 192, {});
+render('icon-512.png', 512, {});
+// ماسک‌پذیر (اندروید) و iOS: مربعِ کامل و بی‌شفافیت؛ خودِ سیستم گوشه/شکل می‌دهد
+render('icon-maskable-512.png', 512, { full: true });
+render('apple-touch-icon.png', 180, { full: true });
+// فاویکون: ۴۸ و ۳۲ خودِ لوگو؛ در ۱۶px نشان کمی بزرگ‌تر تا خوانا بماند
+render('favicon-48.png', 48, {});
+render('favicon-32.png', 32, {});
+render('favicon-16.png', 16, { full: true, zoom: 1.3 });
 console.log('done -> ' + OUT);
-
-function textPathD() {
-  return GLYPHS.italic.map((d, g) => '<path transform="translate(' + (LOGO.x + g * LOGO.advance * LOGO.font / LOGO.upm).toFixed(2) + ' ' + LOGO.baseline +
-    ') scale(' + (LOGO.font / LOGO.upm).toFixed(5) + ' ' + (-LOGO.font / LOGO.upm).toFixed(5) + ')" d="' + d + '"/>').join('');
-}
-function logoSvg() {
-  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 165 165" width="165" height="165" role="img" aria-label="ساعت کار">\n' +
-    '  <!-- آیکون اپ آفلاین «ساعت کار»: «ti» سفید روی کاشیِ زمردی (#0f766e). -->\n' +
-    '  <rect width="165" height="165" rx="46.5" fill="' + TILE_HEX + '"/>\n' +
-    '  <g fill="#fff">' + textPathD() + '</g>\n' +
-    '</svg>\n';
-}
-if (SVG_OUT) { fs.writeFileSync(SVG_OUT, logoSvg()); console.log('svg -> ' + SVG_OUT); }
